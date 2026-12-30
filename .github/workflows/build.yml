@@ -1,0 +1,39 @@
+
+name: Build Winyl-BP
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+
+jobs:
+  build:
+    runs-on: windows-2022
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build Winyl-BP
+        shell: pwsh
+        run: |
+          cmd.exe /c "set INTERACTIVE=1&& call build.bat Release --force"
+
+          $exe = "Winyl\x64\Release\Winyl.exe"
+
+          if (!(Test-Path $exe)) {
+            throw "Build failed: Winyl.exe was not generated."
+          }
+
+          Write-Host "Build successful!"
+
+      - name: Upload executable and dependencies
+        uses: actions/upload-artifact@v4
+        with:
+          name: Winyl-BP-Windows-x64
+          path: Winyl/x64/Release/
+          if-no-files-found: error
