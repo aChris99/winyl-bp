@@ -1,39 +1,23 @@
 
-name: Build Winyl-BP
-
-on:
-  workflow_dispatch:
-  push:
-    branches:
-      - master
-
-jobs:
-  build:
-    runs-on: windows-2022
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup MSBuild
-        uses: microsoft/setup-msbuild@v2
-
-      - name: Build Winyl-BP
+      - name: Build SQLite dependency
         shell: pwsh
         run: |
-          cmd.exe /c "set INTERACTIVE=1&& call build.bat Release --force"
+          $root = "Winyl/src/sqlite3"
 
-          $exe = "Winyl\x64\Release\Winyl.exe"
+          msbuild "$root/sqlite3.sln" /p:Configuration=Release /p:Platform=x64 /v:minimal
 
-          if (!(Test-Path $exe)) {
-            throw "Build failed: Winyl.exe was not generated."
+          $target = "$root/sqlite3/x64/Release/sqlite3.lib"
+          $lib = Get-ChildItem -Path $root -Filter sqlite3.lib -Recurse |
+            Where-Object { $_.FullName -ne (Join-Path (Get-Location) $target) } |
+            Select-Object -First 1
+
+          if (!(Test-Path $target)) {
+            if (!$lib) {
+              throw "SQLite library was not generated."
+            }
+
+            New-Item -ItemType Directory -Path (Split-Path $target) -Force | Out-Null
+            Copy-Item $lib.FullName $target -Force
           }
 
-          Write-Host "Build successful!"
-
-      - name: Upload executable and dependencies
-        uses: actions/upload-artifact@v4
-        with:
-          name: Winyl-BP-Windows-x64
-          path: Winyl/x64/Release/
-          if-no-files-found: error
+          Write-Host "SQLite dependency ready."
