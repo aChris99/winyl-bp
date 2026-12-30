@@ -67,6 +67,14 @@ jobs:
 
           Write-Host "Build successful!"
 
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Winyl-BP-Build-Log
+          path: build_log_*.txt
+          if-no-files-found: warn
+
       - name: Upload executable and dependencies
         uses: actions/upload-artifact@v4
         with:
